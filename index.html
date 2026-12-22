@@ -142,6 +142,8 @@ button{font-family:inherit;color:inherit}
 .lvnav{flex:none;display:flex;flex-direction:column;gap:6px}
 .lvnav .btn{padding:.5em 0;font-size:clamp(12px,1.9vh,16px);white-space:nowrap;border-radius:12px}
 .lvnav .btn:disabled{opacity:.3}
+.lvnav .lvreset{color:var(--ng);background:#fff}
+.lvnav .lvreset .li{display:none}
 .lvnav .btn.glow{animation:glow 1.2s ease-in-out var(--gd,0s) 4 both}
 @keyframes glow{0%,100%{box-shadow:0 4px 12px rgba(40,60,100,.14)}50%{box-shadow:0 0 0 5px rgba(20,147,106,.55),0 4px 16px rgba(20,147,106,.4);background:#e6f7ef}}
 .lvl{user-select:none;-webkit-user-select:none;cursor:default}
@@ -277,6 +279,9 @@ button{font-family:inherit;color:inherit}
   .namebox{display:none}
   .lvnav{flex-direction:row}
   .lvnav .btn{padding:.4em .6em;font-size:13px}
+  .lvnav .lvreset{padding:.4em .45em}
+  .lvnav .lvreset .lt{display:none}
+  .lvnav .lvreset .li{display:inline;font-weight:800}
   .wgrid{grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:10px;align-items:start}
   .clues{gap:4px;padding-top:14px;justify-self:center}
   .clues li{font-size:clamp(15px,min(3.1vh,5.4vw),24px)}
@@ -306,6 +311,7 @@ button{font-family:inherit;color:inherit}
         <div class="lvnav">
           <button class="btn" id="lvPrev" type="button" aria-label="前のレベルにもどる">◀ もどる</button>
           <button class="btn" id="lvNext" type="button" aria-label="次のレベルへすすむ">すすむ ▶</button>
+          <button class="btn lvreset" id="lvReset" type="button" aria-label="このレベルの○をぜんぶ消す"><span class="lt">リセット</span><span class="li" aria-hidden="true">↺</span></button>
         </div>
       </aside>
     </div>
@@ -2051,6 +2057,7 @@ function renderNav(glowAt){
   p.disabled=LV<=0;
   n.disabled=!isOpen(LV+1);
   n.hidden=LV+1>=LEVELS.length;
+  $('lvReset').disabled=!DONE.size;
   n.classList.remove('glow');
   if(glowAt!=null){n.style.setProperty('--gd',glowAt+'s');n.classList.add('glow')}
 }
@@ -2274,6 +2281,23 @@ function askReset(g){
   $('dCancel').focus();
 }
 function closeDlg(){$('dlg').hidden=true;DMODE=null}
+/* レベルごとのリセット（そのレベルの ○・ごうかくマークを消す。ひらいたレベルは閉じない） */
+const LVRESET='*level*';
+function askLevelReset(){
+  DMODE=LVRESET;
+  $('dMsg').innerHTML=`レベル ${esc(TEST.level)} の○とごうかくマークを<b>ぜんぶ消して</b>、もう一度できるようにします。<br>ひらいているレベルは、そのままです。消した○は、もとにもどせません。`;
+  $('dlg').hidden=false;
+  $('dCancel').focus();
+}
+function resetLevel(){
+  DONE.clear();saveDone();
+  SEEN=new Set();
+  WRONG={};saveWrong();
+  SHOWN.clear();saveShown();
+  renderHome();
+  toast('レベル '+TEST.level+' をリセットしました');
+}
+$('lvReset').addEventListener('click',()=>{ac();if(DONE.size)askLevelReset()});
 $('reset').addEventListener('click',()=>{if(S)askReset(S.g)});
 $('cReset').addEventListener('click',()=>{if(CMODE)askReset(CMODE)});
 $('dCancel').addEventListener('click',closeDlg);
@@ -2281,6 +2305,7 @@ $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))closeDlg()});
 $('dOk').addEventListener('click',()=>{
   const g=DMODE;closeDlg();
   if(!g)return;
+  if(g===LVRESET){resetLevel();return}
   GROUPS[g].items.forEach(id=>DONE.delete(id));saveDone();
   SEEN=new Set(DONE);
   WRONG[g]=[];saveWrong();
